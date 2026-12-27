@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tolerate</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath fill=%27%23ff4755%27 d=%27M1 2h14v4h-5v9H6V6H1z%27/%3E%3C/svg%3E">
+<style>
+:root{--u:1;--red:#ff4755;--teal:#69fdb7;--ink:#101a25;--pale:#f6f5f2}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--pale);font-family:"Barlow Condensed","DIN Condensed","Arial Narrow",sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(var(--u));pointer-events:none;text-shadow:0 1px 3px #0009}
+#loc{position:absolute;left:16px;width:382px;top:8px;text-align:center;font-size:24px;font-weight:600;letter-spacing:.04em}
+#minimap{position:absolute;left:16px;top:36px;width:382px;height:382px;border-radius:50%}
+#fps{position:fixed;right:14px;top:10px;font-size:15px;opacity:.75;pointer-events:none}
+#cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}#cross i{position:absolute;background:var(--teal);box-shadow:0 0 0 1px #0008}
+#cross i:nth-child(1){left:-9px;top:-1px;width:6px;height:2px}#cross i:nth-child(2){left:3px;top:-1px;width:6px;height:2px}#cross i:nth-child(3){left:-1px;top:-9px;width:2px;height:6px}#cross i:nth-child(4){left:-1px;top:3px;width:2px;height:6px}
+#menu{position:fixed;inset:0;display:grid;align-content:end;padding:clamp(24px,6vw,96px);gap:18px;background:linear-gradient(90deg,#101a25e6,#101a2566 48%,#101a2500 78%)}
+.playing #menu{display:none}body:not(.playing) #cross,body:not(.playing) .hud{opacity:0}
+h1{font-size:clamp(64px,12vw,190px);line-height:.82;font-weight:800;letter-spacing:-.01em;text-transform:uppercase}
+h1::after{content:"";display:block;width:1.1em;height:.06em;background:var(--red);margin-top:.14em}
+h2{font-size:clamp(22px,2.4vw,38px);font-weight:600;letter-spacing:.03em}#menu p{max-width:44ch;font:400 17px/1.5 Barlow,system-ui,sans-serif;color:#d3d8de}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:center}button{font-family:inherit;font-weight:700;font-size:26px;line-height:1;letter-spacing:.02em;color:#fff;background:var(--red);border:0;padding:18px 54px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));transition:background .15s}
+button:hover{background:#ff6470}button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}body:not(.ready) #play{display:none}.ready #status{display:none}#status{font-size:22px}
+label{font:500 16px Barlow,system-ui,sans-serif;display:flex;gap:10px;align-items:center}input{accent-color:var(--red);width:150px}
+</style></head>
+<body><canvas id="game"></canvas>
+<div class="hud"><div id="loc"></div><canvas id="minimap"></canvas></div><div id="fps"></div><div id="cross"><i></i><i></i><i></i><i></i></div>
+<main id="menu"><h1>Tolerate</h1><h2>Altura</h2><p>WASD to move, Shift to walk, Ctrl or C to crouch, Space to jump. T swaps between attacker and defender spawn, R respawns, Esc frees the mouse.</p>
+<div class="row"><span id="status">Loading</span><button id="play">Enter map</button><label>Sensitivity <input id="sens" type="range" min="0.05" max="2" step="0.05"><span id="sensv"></span></label></div></main>
+<script type="module" src="/src/main.js"></script></body></html>

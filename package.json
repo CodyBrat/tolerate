@@ -1,0 +1,23 @@
+{
+  "name": "tolerate",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "map": "python3 maps/altura/check.py && python3 maps/altura/build.py && node tools/bake.mjs",
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "textures": "node tools/textures.mjs",
+    "shots": "node tools/shoot.mjs shots",
+    "test": "node tests/walk.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "sculta-3d": "^0.5.1",
+    "vite": "^8.4.6"
+  }
+}
