@@ -17,7 +17,8 @@
     "nav": "node tools/nav.mjs",
     "test:match": "node tests/match.mjs",
     "sounds": "python3 tools/sounds/build.py",
-    "test:sound": "node tests/sound.mjs"
+    "test:sound": "node tests/sound.mjs",
+    "tune": "node tools/sounds/tune.mjs"
   },
   "dependencies": {
     "three": "^0.188.0",

@@ -1,7 +1,9 @@
-// Every sound is a real recording: public/sounds/pack.flac holds them all, sound-pack.json says where each one starts and how long it is. Made by tools/sounds/build.py.
+// Every sound is a real recording: public/sounds/pack.flac holds them all, sound-pack.json says where each one starts and how long it is. Cut by tools/sounds/build.py, then weighted by tools/sounds/tune.mjs.
 import WHERE from './sound-pack.json';
 const TAKES = {}; for (const k in WHERE) (TAKES[k.startsWith('kill') ? k : k.replace(/\d+$/, '')] ??= []).push(k);
-const ECHO = { rifle: .3, silent: .1, smg: .08, pistol: .24, revolver: .38, shotgun: .36, sniper: .5 };
+// How loud each reload sits under its own gun.
+const RELOAD = { rifle: .4, silent: 1.06, smg: .55, pistol: .68, revolver: .7, shotgun: .45, sniper: .54 };
+const ECHO = { rifle: .3, silent: .16, smg: .08, pistol: .24, revolver: .38, shotgun: .36, sniper: .5 };
 export class Sound {
   constructor() { this.on = false; this.volume = +(globalThis.localStorage?.getItem('tolerate.vol') ?? .7); this.log = []; this.wet = 1; this.away = 0; this.last = {}; this.hands = []; this.file = fetch(import.meta.env.BASE_URL + 'sounds/pack.flac').then(r => { if (!r.ok) throw new Error(`pack.flac: ${r.status}`); return r.arrayBuffer(); }); this.file.catch(() => {}); }
   start() {
@@ -25,9 +27,9 @@ export class Sound {
   _equip(id) { this.free(); this.take(id === 'knife' ? 'draw' : id === 'pistol' || id === 'revolver' || id === 'smg' ? 'equip_small' : 'equip_big', 1, { vary: .05 }); }
   // every part lands on the same moment of the reload the arms animation shows. lead: how far into the recording its click is
   _reload({ time, id, empty }) {
-    this.free(); const on = (n, share, lead, vol = 1) => this.busy(this.take(n, vol, { at: time * share - lead, vary: .03 }));
+    const level = RELOAD[id] ?? .6; this.free(); const on = (n, share, lead, vol = 1) => this.busy(this.take(n, vol * level, { at: time * share - lead, vary: .03 }));
     if (id === 'shotgun') { for (let i = 0; i < 4; i++) on('shell', .21 + i * .175, .2); on('rack', .9, .13); return; } if (id === 'revolver') { on('cyl_open', .14, .03); on('brass', .27, .02); on('cyl_load', .6, .13); on('cyl_close', .8, .02); return; }
-    const k = id === 'pistol' ? '_pistol' : id === 'smg' ? '_smg' : ''; on('mag_out' + k, .18, .09); on('mag_in' + k, .59, .09); if (empty) { if (k === '_pistol') on('slide', .77, .1); else if (k) on('charge_smg', .82, .04); else on('charge', .77, .08); }
+    const k = id === 'pistol' ? '_pistol' : id === 'smg' ? '_smg' : ''; on('cyl_load', .04, .03, .45); on('mag_out' + k, .18, .09); on('mag_in' + k, .59, .09); on('mag_in_smg', .68, .09, .5); if (empty) { if (k === '_pistol') on('slide', .77, .1); else if (k) on('charge_smg', .82, .04); else on('charge', .77, .08); }
   }
   _hit(z) { if (z === 'head') this.take('head', 1, { vary: .03, echo: .08 }); else this.take('body', 1, { vary: .08 }); } _break() { this.take('break', 1, { vary: .05, echo: .06 }); }
   _kill({ n, head }) { this.take('kill' + Math.min(Math.max(n, 1) - 1, 5), 1, { at: .03, echo: .12 }); if (head) this.take('kill_head', 1, { at: .1, echo: .15 }); }
