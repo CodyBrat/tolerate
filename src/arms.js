@@ -9,6 +9,11 @@ export class Arms {
   give(k) { this.slots[WEAPONS[k].slot] = k; this.fill(k); this.id = null; this.take(k); }
   take(k) { if (!k || k === this.id) return; this.last = this.id ?? this.last; this.id = k; this.calm(); this.ads = 0; this.zoomStep = 0; this.next = 0; this.pending = null; this.queued = -9; this.busy = { what: 'equip', from: this.t, to: this.t + this.w.equip }; this.emit({ type: 'equip', id: k }); }
   slot(n) { this.take(this.slots[n]); }
+  swap() { this.take(Object.values(this.slots).includes(this.last) ? this.last : this.slots[2]); }
+  // back to a pistol and knife
+  strip() { this.slots = { 1: null, 2: 'pistol', 3: 'knife' }; this.fill('pistol'); this.id = null; this.take('pistol'); }
+  // hand over the main weapon, rounds included
+  release() { const id = this.slots[1]; if (!id) return null; const a = { id, ...this.ammo[id] }; this.slots[1] = null; if (this.id === id) { this.id = null; this.take(this.slots[2]); } return a; }
   calm() { this.heat = this.top = this.count = 0; this.off.p = this.off.y = 0; this.side = this.rng() < .5 ? -1 : 1; }
   progress(what) { return this.busy?.what === what ? Math.min(1, (this.t - this.busy.from) / (this.busy.to - this.busy.from)) : -1; }
   get aiming() { return !!this.w.ads && this.ads > .6; }

@@ -2,7 +2,7 @@
 import { Vector3, Box3, Line3, Matrix4, Ray } from 'three';
 export const MOVE = { run: 6.75, rifle: 0.8, walk: 0.6, crouch: 0.33, accel: 46, friction: 38, air: 9, gravity: 17.2, jump: 5.6, eye: 1.72, eyeCrouch: 1.335, crouchTime: 0.27, radius: 0.34, height: 1.86, heightCrouch: 1.36, step: 1 / 128, maxSlope: 0.62 };
 export class Player {
-  constructor(bvh) { this.bvh = bvh; this.pos = new Vector3(); this.vel = new Vector3(); this.yaw = 0; this.pitch = 0; this.ground = false; this.crouch = 0; this.acc = 0; this.prev = new Vector3(); this.eye = new Vector3(); this.lift = 0; this.mul = MOVE.rifle; this._box = new Box3(); this._a = new Vector3(); this._b = new Vector3(); this._seg = new Line3(); this._d = new Vector3(); this._ray = new Ray(); }
+  constructor(bvh) { this.bvh = bvh; this.pos = new Vector3(); this.vel = new Vector3(); this.yaw = 0; this.pitch = 0; this.ground = false; this.crouch = 0; this.acc = 0; this.prev = new Vector3(); this.eye = new Vector3(); this.lift = 0; this.mul = MOVE.rifle; this.walls = null; this.low = true; this.slow = 0; this._box = new Box3(); this._a = new Vector3(); this._b = new Vector3(); this._seg = new Line3(); this._d = new Vector3(); this._ray = new Ray(); }
   // mul is the held weapon's share of the base run speed
   get pace() { return Math.min(1, Math.hypot(this.vel.x, this.vel.z) / (MOVE.run * this.mul)); }
   spawn(x, y, z, yaw = 0) { this.pos.set(x, z + .02, -y); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.acc = 0; this.lift = 0; }   // map axes in, three.js axes inside
@@ -11,12 +11,15 @@ export class Player {
     const k = this.acc / MOVE.step; this.eye.lerpVectors(this.prev, this.pos, k); this.eye.y += MOVE.eye + (MOVE.eyeCrouch - MOVE.eye) * this.crouch + this.lift; }
   tick(h, i) {
     const want = i.crouch || (this.crouch > 0 && this.blockedAbove()) ? 1 : 0; this.crouch += Math.sign(want - this.crouch) * Math.min(h / MOVE.crouchTime, Math.abs(want - this.crouch));
-    const max = MOVE.run * this.mul * (this.crouch > .5 ? MOVE.crouch / .8 : i.walk ? MOVE.walk : 1), s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = (i.fwd ? 1 : 0) - (i.back ? 1 : 0), r = (i.right ? 1 : 0) - (i.left ? 1 : 0), l = Math.hypot(f, r) || 1;
-    const wx = (-s * f + c * r) / l * max, wz = (-c * f - s * r) / l * max, v = this.vel; const dx = wx - v.x, dz = wz - v.z, d = Math.hypot(dx, dz), rate = this.ground ? (f || r ? MOVE.accel : MOVE.friction) : MOVE.air * (f || r ? 1 : .15), k = d ? Math.min(1, rate * h / d) : 0; v.x += dx * k; v.z += dz * k;
+    this.slow = Math.max(0, this.slow - h * 2.2); const max = (1 - .55 * this.slow) * MOVE.run * this.mul * (this.crouch > .5 ? MOVE.crouch / .8 : i.walk ? MOVE.walk : 1), s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = (i.fwd ? 1 : 0) - (i.back ? 1 : 0), r = (i.right ? 1 : 0) - (i.left ? 1 : 0), l = Math.hypot(f, r) || 1;
+    // bots pass wish = [x, z], a direction in the world, people pass keys
+    const W = i.wish, wx = W ? W[0] * max : (-s * f + c * r) / l * max, wz = W ? W[1] * max : (-c * f - s * r) / l * max, go = W ? W[0] || W[1] : f || r, v = this.vel; const dx = wx - v.x, dz = wz - v.z, d = Math.hypot(dx, dz), rate = this.ground ? (go ? MOVE.accel : MOVE.friction) : MOVE.air * (go ? 1 : .15), k = d ? Math.min(1, rate * h / d) : 0; v.x += dx * k; v.z += dz * k;
     if (this.ground && i.jump) { v.y = MOVE.jump; this.ground = false; } const was = this.ground; v.y -= MOVE.gravity * h; if (was) v.y = Math.max(v.y, -3);
-    const y0 = this.pos.y; this.pos.addScaledVector(v, h); this.collide(h, was); this.lift *= Math.exp(-h * 18);
+    const y0 = this.pos.y; this.pos.addScaledVector(v, h); this.collide(h, was); if (this.walls) this.fence(); this.lift *= Math.exp(-h * 18);
     if (was && this.ground && Math.abs(this.pos.y - y0) > .06) this.lift = Math.max(-.4, Math.min(.4, this.lift + y0 - this.pos.y)); // smooth small steps
   }
+  // spawn barriers: walls = [[axis, position, from, to], ...] in map axes, low = which side this body belongs on
+  fence() { const R = MOVE.radius; for (const [ax, at, lo, hi] of this.walls) { const o = ax === 'x' ? -this.pos.z : this.pos.x; if (o < lo - R || o > hi + R) continue; const q = ax === 'x' ? this.pos.x : -this.pos.z, d = this.low ? at - R - q : q - at - R; if (d >= 0 || d < -1.5) continue; const lim = this.low ? at - R : at + R; if (ax === 'x') { this.pos.x = lim; this.vel.x = 0; } else { this.pos.z = -lim; this.vel.z = 0; } } }
   capsule() { const H = MOVE.height + (MOVE.heightCrouch - MOVE.height) * this.crouch, R = MOVE.radius; this._seg.start.set(this.pos.x, this.pos.y + R, this.pos.z); this._seg.end.set(this.pos.x, this.pos.y + H - R, this.pos.z); return this._seg; }
   push() { const seg = this.capsule(), R = MOVE.radius, box = this._box, a = this._a, b = this._b; box.makeEmpty(); box.expandByPoint(seg.start); box.expandByPoint(seg.end); box.min.addScalar(-R); box.max.addScalar(R); let up = 0;
     this.bvh.shapecast({ intersectsBounds: q => q.intersectsBox(box), intersectsTriangle: t => { const d = t.closestPointToSegment(seg, a, b); if (d < R) { const dir = this._d.subVectors(b, a); if (d < 1e-6) t.getNormal(dir); else dir.multiplyScalar(1 / d); if (dir.y > MOVE.maxSlope) { const lift = (R - d) / dir.y; seg.start.y += lift; seg.end.y += lift; up = Math.max(up, dir.y); } else { seg.start.addScaledVector(dir, R - d); seg.end.addScaledVector(dir, R - d); } } } }); return up; }

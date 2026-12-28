@@ -213,26 +213,37 @@ def bot():
     L = []; el = lambda rx, ry, cx=0, cy=0: '['+','.join(f'({f(cx+rx*math.cos(i*math.pi/9))},{f(cy+ry*math.sin(i*math.pi/9))})' for i in range(18))+']'
     shell, joint, dark, red = 'mat("polymer#w", color=(0.80,0.80,0.82))', M['poly'], M['dark'], M['trimr']; glow = 'mat("glow#r", color=(1,0.24,0.2), emissive=(1,0.13,0.1))'
     lo = lambda n, secs, m, x='': L.append(f'{n} = loft([{",".join(f"({f(z)},{e})" for z, e in secs)}]){x} | smooth(40) | {m}')
-    lo('torso_a', [(1.02, el(.100, .135)), (1.10, el(.092, .124)), (1.20, el(.100, .140))], joint); lo('torso_b', [(1.16, el(.105, .145)), (1.26, el(.128, .178)), (1.38, el(.130, .194, .004)), (1.46, el(.108, .176)), (1.51, el(.066, .092))], shell)
+    lo('belly_a', [(1.02, el(.100, .135)), (1.10, el(.092, .124)), (1.20, el(.100, .140))], joint); lo('torso_b', [(1.16, el(.105, .145)), (1.26, el(.128, .178)), (1.38, el(.130, .194, .004)), (1.46, el(.108, .176)), (1.51, el(.066, .092))], shell)
     L.append(f'torso_c = extrude2d(fillet2d([(-0.10,1.20,0.02),(0.10,1.20,0.02),(0.125,1.36,0.02),(0.075,1.44,0.02),(-0.075,1.44,0.02),(-0.125,1.36,0.02)],segs=3),0.085,0.148,plane="yz") | bevel(sharp,0.008) | {dark}'); L.append(f'torso_d = cyl(0.030,0.02,segs=6,axis=x,at=(0.150,0,1.345)) | {glow}'); L.append(f'torso_e = box(0.075,0.22,0.26,at=(-0.135,0,1.33)) | bevel(all,0.018) | {dark}'); L.append(f'torso_g = [box(0.02,0.03,0.20,at=(-0.178,q,1.33)) for q in [-0.06,0.06]] | {red}')
-    lo('torso_f', [(.93, el(.098, .140)), (1.00, el(.112, .158)), (1.045, el(.104, .146))], dark)
+    lo('pelvis_a', [(.93, el(.098, .140)), (1.00, el(.112, .158)), (1.045, el(.104, .146))], dark)
     L.append(f'head_n = cyl(0.050,0.13,segs=16,at=(0,0,1.555)) | {joint}'); L.append(f'head_a = sphere(0.108,segs=24,rings=16) | scale(1.08,0.88,1.12) | move(0.004,0,1.715) | cut(box(0.2,0.3,0.075,at=(0.15,0,1.722))) | smooth(45) | {shell}'); L.append(f'head_b = sphere(0.099,segs=24,rings=16) | scale(1.08,0.88,1.12) | move(0.004,0,1.715) | intersect(box(0.24,0.3,0.10,at=(0.09,0,1.722))) | {dark}')
     L.append(f'head_c = box(0.02,0.108,0.016,at=(0.098,0,1.728)) | bevel(all,0.004) | {glow}'); L.append(f'head_d = [cyl(0.034,0.018,segs=14,axis=y,at=(0,q,1.712)) for q in [-0.097,0.097]] | {red}'); L.append(f'head_e = box(0.15,0.026,0.03,at=(-0.012,0,1.832)) | bevel(all,0.008) | {red}')
     for s, k in ((1, 'l'), (-1, 'r')):
         lo(f'arm{k}_a', [(1.13, el(.046, .044, 0, s*.250)), (1.26, el(.056, .052, 0, s*.238)), (1.40, el(.062, .056, 0, s*.222))], joint); L.append(f'arm{k}_b = sphere(0.088,segs=20,rings=12,at=(0,{s*.226},1.425)) | cut(box(0.4,0.4,0.2,at=(0,{s*.226},1.29))) | smooth(45) | {shell}'); L.append(f'arm{k}_c = sphere(0.050,segs=14,at=(0,{s*.252},1.12)) | {dark}')
         lo(f'fore{k}_a', [(.86, el(.034, .034, 0, s*.262)), (.94, el(.044, .044, 0, s*.260)), (1.05, el(.052, .050, 0, s*.256)), (1.11, el(.044, .044, 0, s*.253))], shell); L.append(f'fore{k}_b = box(0.064,0.040,0.10,at=(0.004,{s*.264},0.805)) | bevel(all,0.014,segs=2) | {dark}'); L.append(f'fore{k}_c = cyl(0.050,0.02,segs=16,at=(0,{s*.260},0.965)) | {red}')
         lo(f'thigh{k}_a', [(.52, el(.062, .060, 0, s*.100)), (.68, el(.080, .076, 0, s*.096)), (.86, el(.094, .084, 0, s*.090)), (.95, el(.084, .074, 0, s*.082))], joint); L.append(f'thigh{k}_b = box(0.05,0.105,0.24,at=(0.070,{s*.098},0.73)) | bevel(all,0.018,segs=2) | {shell}')
-        lo(f'shin{k}_a', [(.10, el(.044, .042, -.006, s*.104)), (.22, el(.052, .048, -.008, s*.104)), (.38, el(.066, .058, -.010, s*.102)), (.50, el(.056, .054, 0, s*.100))], shell); L.append(f'shin{k}_b = sphere(0.062,segs=16,rings=10,at=(0.022,{s*.100},0.515)) | {dark}'); L.append(f'shin{k}_c = extrude2d(fillet2d([(-0.095,0,0.02),(0.165,0,0.02),(0.170,0.045,0.02),(0.070,0.115,0.03),(-0.085,0.115,0.02)],segs=3),{f(s*.104-.048)},{f(s*.104+.048)},plane="xz") | bevel(sharp,0.008) | {dark}'); L.append(f'shin{k}_d = box(0.02,0.05,0.17,at=(0.056,{s*.103},0.30)) | bevel(all,0.006) | {red}')
+        lo(f'shin{k}_a', [(.10, el(.044, .042, -.006, s*.104)), (.22, el(.052, .048, -.008, s*.104)), (.38, el(.066, .058, -.010, s*.102)), (.50, el(.056, .054, 0, s*.100))], shell); L.append(f'shin{k}_b = sphere(0.062,segs=16,rings=10,at=(0.022,{s*.100},0.515)) | {dark}'); L.append(f'foot{k}_a = extrude2d(fillet2d([(-0.095,0,0.02),(0.165,0,0.02),(0.170,0.045,0.02),(0.070,0.115,0.03),(-0.085,0.115,0.02)],segs=3),{f(s*.104-.048)},{f(s*.104+.048)},plane="xz") | bevel(sharp,0.008) | {dark}'); L.append(f'shin{k}_d = box(0.02,0.05,0.17,at=(0.056,{s*.103},0.30)) | bevel(all,0.006) | {red}')
     src = '\n'.join(L)+'\n'; open(f'{OUT}/bot.sculta', 'w').write(src); c, log = sculta(src, f'{PUB}/bot.glb', f'{OUT}/bot.png')
     if c: raise SystemExit('bot: '+log[-1500:])
     return f'bot: {len(L)} parts'
+
+# ------------------------------------------------------------------ the spike: 0.62 m tall, stands on the ground, faces +Z
+def spike():
+    L = []; hexa = lambda r, t=0: '['+','.join(f'({f(r*math.cos(i*math.pi/3+t))},{f(r*math.sin(i*math.pi/3+t))})' for i in range(6))+']'; red = 'mat("glow#s", color=(1,0.2,0.16), emissive=(0.9,0.10,0.07))'
+    lo = lambda n, secs, m: L.append(f'{n} = loft([{",".join(f"({f(z)},{hexa(r, t)})" for z, r, t in secs)}]) | {m}')
+    lo('base', [(.02, .150, 0), (.055, .165, 0), (.085, .130, 0)], M['dark']); lo('hull', [(.085, .100, 0), (.17, .118, 0), (.23, .098, 0)], M['steel']); lo('core', [(.225, .062, 0), (.40, .062, 0)], red); lo('cap', [(.395, .096, 0), (.44, .108, 0), (.53, .074, 0), (.60, .022, 0)], M['steel']); lo('collar', [(.375, .080, 0), (.40, .088, 0)], M['accent'])
+    for i in range(3):
+        a = 60+i*120; L.append(f'leg{i} = extrude2d([({f(.09)},0.10),({f(.20)},0.0),({f(.245)},0.0),({f(.245)},0.022),({f(.13)},0.17),({f(.09)},0.17)],-0.016,0.016,plane="xz") | bevel(sharp,0.004) | rot(0,0,{a}) | {M["dark"]}'); L.append(f'rib{i} = extrude2d([({f(.070)},0.20),({f(.100)},0.21),({f(.108)},0.42),({f(.078)},0.42)],-0.012,0.012,plane="xz") | bevel(sharp,0.003) | rot(0,0,{a}) | {M["light"]}'); L.append(f'lamp{i} = box(0.006,0.05,0.012,at=(0.112,0,0.150)) | rot(0,0,{a+60-30+30}) | {red}')
+    src = '\n'.join(L)+'\n'; open(f'{OUT}/spike.sculta', 'w').write(src); c, log = sculta(src, f'{PUB}/spike.glb', f'{OUT}/spike.png')
+    if c: raise SystemExit('spike: '+log[-1500:])
+    return f'spike: {len(L)} parts'
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); os.makedirs(PUB, exist_ok=True); only = sys.argv[1:]; meta = {}; icons = {}; fail = False
     for fn in (pistol, revolver, smg, shotgun, silent, rifle, sniper, knife):
         g = fn(); icons[g.name] = g.icon(); meta[g.name] = {k: ([round(q, 4) for q in v] if isinstance(v, list) else round(v, 4)) for k, v in g.meta.items()}
         if not only or g.name in only: r = g.write(); fail |= r.startswith('BAD'); print(r)
-    for fn in (hands, bot):
+    for fn in (hands, bot, spike):
         if not only or fn.__name__ in only: print(fn())
     if fail: raise SystemExit('some parts failed')
     json.dump(meta, open(f'{GAME}/src/gun-points.json', 'w'), indent=1); json.dump(icons, open(f'{GAME}/src/gun-icons.json', 'w'), separators=(',', ':'))

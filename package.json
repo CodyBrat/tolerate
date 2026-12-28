@@ -4,16 +4,20 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "map": "python3 maps/altura/check.py && python3 maps/altura/build.py && node tools/bake.mjs",
+    "map": "python3 maps/altura/check.py && python3 maps/altura/build.py && node tools/bake.mjs && node tools/nav.mjs",
     "dev": "vite --port 5173",
     "build": "vite build",
     "textures": "node tools/textures.mjs",
     "shots": "node tools/shoot.mjs shots",
-    "test": "node tests/walk.mjs && node tests/guns.mjs",
+    "test": "node tests/walk.mjs && node tests/guns.mjs && node tests/match.mjs && node tests/motion.mjs",
     "guns": "python3 guns/build.py",
     "test:guns": "node tests/guns.mjs",
-    "test:play": "node tests/play.mjs",
-    "gunshots": "node tools/gunshots.mjs shots"
+    "test:play": "node tests/play.mjs && node tests/play-match.mjs && node tests/figures.mjs && node tests/sound.mjs",
+    "gunshots": "node tools/gunshots.mjs shots",
+    "nav": "node tools/nav.mjs",
+    "test:match": "node tests/match.mjs",
+    "sounds": "python3 tools/sounds/build.py",
+    "test:sound": "node tests/sound.mjs"
   },
   "dependencies": {
     "three": "^0.188.0",
