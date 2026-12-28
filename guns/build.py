@@ -208,21 +208,60 @@ def hands():
     if c: raise SystemExit('hands: '+log[-1500:])
     return f'hands: {len(L)} parts'
 
-# ------------------------------------------------------------------ practice bot. 1.84 m, faces +X. Prefix = the limb it moves with
+# ------------------------------------------------------------------ the players and practice bots. 1.84 m, faces +X. Prefix = the limb it moves with.
+# Angular plates over an open frame: hinges, pistons and a ribbed neck stay visible between them. One hexagonal eye, like the core of the spike.
 def bot():
-    L = []; el = lambda rx, ry, cx=0, cy=0: '['+','.join(f'({f(cx+rx*math.cos(i*math.pi/9))},{f(cy+ry*math.sin(i*math.pi/9))})' for i in range(18))+']'
-    shell, joint, dark, red = 'mat("polymer#w", color=(0.80,0.80,0.82))', M['poly'], M['dark'], M['trimr']; glow = 'mat("glow#r", color=(1,0.24,0.2), emissive=(1,0.13,0.1))'
-    lo = lambda n, secs, m, x='': L.append(f'{n} = loft([{",".join(f"({f(z)},{e})" for z, e in secs)}]){x} | smooth(40) | {m}')
-    lo('belly_a', [(1.02, el(.100, .135)), (1.10, el(.092, .124)), (1.20, el(.100, .140))], joint); lo('torso_b', [(1.16, el(.105, .145)), (1.26, el(.128, .178)), (1.38, el(.130, .194, .004)), (1.46, el(.108, .176)), (1.51, el(.066, .092))], shell)
-    L.append(f'torso_c = extrude2d(fillet2d([(-0.10,1.20,0.02),(0.10,1.20,0.02),(0.125,1.36,0.02),(0.075,1.44,0.02),(-0.075,1.44,0.02),(-0.125,1.36,0.02)],segs=3),0.085,0.148,plane="yz") | bevel(sharp,0.008) | {dark}'); L.append(f'torso_d = cyl(0.030,0.02,segs=6,axis=x,at=(0.150,0,1.345)) | {glow}'); L.append(f'torso_e = box(0.075,0.22,0.26,at=(-0.135,0,1.33)) | bevel(all,0.018) | {dark}'); L.append(f'torso_g = [box(0.02,0.03,0.20,at=(-0.178,q,1.33)) for q in [-0.06,0.06]] | {red}')
-    lo('pelvis_a', [(.93, el(.098, .140)), (1.00, el(.112, .158)), (1.045, el(.104, .146))], dark)
-    L.append(f'head_n = cyl(0.050,0.13,segs=16,at=(0,0,1.555)) | {joint}'); L.append(f'head_a = sphere(0.108,segs=24,rings=16) | scale(1.08,0.88,1.12) | move(0.004,0,1.715) | cut(box(0.2,0.3,0.075,at=(0.15,0,1.722))) | smooth(45) | {shell}'); L.append(f'head_b = sphere(0.099,segs=24,rings=16) | scale(1.08,0.88,1.12) | move(0.004,0,1.715) | intersect(box(0.24,0.3,0.10,at=(0.09,0,1.722))) | {dark}')
-    L.append(f'head_c = box(0.02,0.108,0.016,at=(0.098,0,1.728)) | bevel(all,0.004) | {glow}'); L.append(f'head_d = [cyl(0.034,0.018,segs=14,axis=y,at=(0,q,1.712)) for q in [-0.097,0.097]] | {red}'); L.append(f'head_e = box(0.15,0.026,0.03,at=(-0.012,0,1.832)) | bevel(all,0.008) | {red}')
+    L = []; shell, frame, dark, armor, red = 'mat("polymer#w", color=(0.80,0.80,0.82))', 'mat("gunmetal#f", color=(0.25,0.255,0.285))', M['dark'], 'mat("polymer#v", color=(0.62,0.10,0.13))', M['trimr']; steel = M['light']; glow = 'mat("glow#r", color=(1,0.24,0.2), emissive=(1,0.13,0.1))'
+    add = lambda n, e, m: L.append(f'{n} = {e} | {m}'); P = lambda l: '['+','.join(f'({f(a)},{f(b)})' for a, b in l)+']'
+    # eight-sided slice: front edge at x=a half as wide as b, sides at y=w from x=c back to x=d, rear edge at x=e half as wide as g
+    o8 = lambda a, b, c, w, d, e, g, y=0: P([(a, y-b), (a, y+b), (c, y+w), (d, y+w), (e, y+g), (e, y-g), (d, y-w), (c, y-w)])
+    lo = lambda n, secs, m, x='': add(n, f'loft([{",".join(f"({f(z)},{o8(*q)})" for z, *q in secs)}]){x} | smooth(9)', m)
+    disc = lambda n, r, w, x, y, z, m, seg=14: add(n, f'cyl({f(r)},{f(w)},segs={seg},axis=y,at=({f(x)},{f(y)},{f(z)})) | bevel(sharp,{f(min(r, w)*.16)})', m); rod = lambda n, r, x, y, z0, z1, m, seg=8: add(n, f'cyl({f(r)},{f(z1-z0)},segs={seg},at=({f(x)},{f(y)},{f((z0+z1)/2)}))', m)
+    hexa = lambda r, k=1: P([(r*k*math.cos(i*math.pi/3), r*math.sin(i*math.pi/3)) for i in range(6)])
+    plate = lambda n, pts, x0, x1, m, b=.006, r='': add(n, f'extrude2d({P(pts)},{f(x0)},{f(x1)},plane="yz") | bevel(sharp,{f(b)}){r}', m); side = lambda n, pts, y0, y1, m, b=.006: add(n, f'extrude2d({P(pts)},{f(y0)},{f(y1)},plane="xz") | bevel(sharp,{f(b)})', m)
+    # waist: a core with three ribs, a belly plate and two rams
+    rod('belly_a', .062, -.004, 0, 1.00, 1.20, frame, 12)
+    for k, z in enumerate((1.045, 1.090, 1.135)): lo(f'belly_r{k}', [(z-.015, .078-.002*k, .050, .034, .104+.005*k, -.050, -.082, .046), (z+.015, .084-.002*k, .054, .036, .110+.005*k, -.052, -.086, .048)], dark)
+    plate('belly_p', [(-.050, 1.150), (.050, 1.150), (.038, 1.050), (.018, 1.022), (-.018, 1.022), (-.038, 1.050)], .078, .098, armor)
+    for q, t in ((.082, 'l'), (-.082, 'r')): rod(f'belly_s{t}', .011, -.066, q, 1.00, 1.19, steel)
+    # chest: broad faceted shell, dark breastbone with the lamp, collar, back unit with vents
+    lo('torso_a', [(1.160, .096, .060, .040, .116, -.060, -.098, .062), (1.235, .128, .082, .058, .166, -.074, -.122, .080), (1.345, .148, .070, .074, .190, -.078, -.128, .092), (1.435, .108, .058, .050, .158, -.074, -.112, .080), (1.480, .060, .042, .026, .092, -.060, -.082, .054)], armor)
+    plate('torso_b', [(-.040, 1.425), (.040, 1.425), (.058, 1.345), (.030, 1.205), (-.030, 1.205), (-.058, 1.345)], .110, .158, dark, .008)
+    add('torso_c', f'extrude2d({hexa(.030)},0.150,0.168,plane="yz") | bevel(sharp,0.003) | move(0,0,1.348)', glow); add('torso_d', f'extrude2d({hexa(.041)},0.146,0.161,plane="yz") | bevel(sharp,0.004) | move(0,0,1.348)', steel)
+    for q, t in ((1, 'l'), (-1, 'r')):
+        plate(f'torso_e{t}', [(q*.070, 1.452), (q*.150, 1.428), (q*.168, 1.375), (q*.088, 1.398)], .070, .128, shell, .007); add(f'torso_f{t}', f'[box(0.020,0.048,0.008,at=(0.132,{f(q*.098)},z)) for z in [1.238,1.256,1.274]]', dark)
+        side(f'torso_g{t}', [(-.118, 1.440), (-.168, 1.405), (-.172, 1.262), (-.120, 1.200)], q*.052-.034, q*.052+.034, frame, .008); add(f'torso_h{t}', f'box(0.010,0.022,0.105,at=(-0.174,{f(q*.052)},1.335)) | bevel(all,0.003)', glow if q > 0 else glow)
+    side('torso_i', [(-.110, 1.470), (-.146, 1.440), (-.150, 1.190), (-.100, 1.170)], -.017, .017, dark); add('torso_j', 'cyl(0.072,0.026,segs=12,at=(0,0,1.488)) | bevel(sharp,0.005)', dark)
+    # hips
+    lo('pelvis_a', [(.905, .058, .034, .036, .052, -.044, -.066, .034), (.965, .088, .058, .050, .096, -.062, -.094, .058), (1.015, .084, .062, .048, .112, -.062, -.090, .064)], frame); plate('pelvis_b', [(-.040, 1.008), (.040, 1.008), (.050, .960), (.020, .872), (-.020, .872), (-.050, .960)], .072, .102, armor); plate('pelvis_c', [(-.052, 1.004), (.052, 1.004), (.034, .892), (-.034, .892)], -.108, -.082, armor)
+    for q, t in ((1, 'l'), (-1, 'r')): side(f'pelvis_d{t}', [(-.052, 1.018), (.052, 1.018), (.064, .985), (.030, .955), (-.036, .955), (-.062, .985)], q*.128-.016, q*.128+.016, shell)
+    # neck of ribs, then the head: flat-faced helmet, brow, one eye, cheek vents, chin and a fin on one side
+    rod('head_n', .030, -.004, 0, 1.475, 1.625, frame, 10)
+    for k, z in enumerate((1.512, 1.537, 1.562, 1.587)): add(f'head_n{k}', f'cyl({f(.045-.002*k)},0.013,segs=12,at=(-0.004,0,{f(z)})) | bevel(sharp,0.003)', dark)
+    lo('head_a', [(1.606, .058, .026, .040, .044, -.030, -.052, .028), (1.650, .098, .034, .062, .068, -.056, -.084, .044), (1.718, .106, .044, .066, .083, -.068, -.104, .052), (1.785, .100, .046, .058, .081, -.066, -.100, .050), (1.826, .064, .036, .034, .056, -.050, -.074, .036)], shell)
+    add('head_b', f'extrude2d({hexa(.044, 1.12)},0.088,0.113,plane="yz") | bevel(sharp,0.004) | move(0,0,1.736)', dark); add('head_c', 'cyl(0.024,0.016,segs=16,axis=x,at=(0.114,0,1.736)) | bevel(sharp,0.004)', glow); add('head_d', 'cyl(0.031,0.008,segs=16,axis=x,at=(0.113,0,1.736))', steel)
+    plate('head_e', [(-.058, 1.796), (.058, 1.796), (.050, 1.778), (-.050, 1.778)], .086, .114, armor, .004); plate('head_f', [(-.010, 1.688), (.010, 1.688), (.014, 1.622), (-.014, 1.622)], .062, .106, dark, .004); side('head_g', [(-.062, 1.838), (.050, 1.838), (.066, 1.818), (-.078, 1.812)], -.013, .013, armor, .004)
+    for q, t in ((1, 'l'), (-1, 'r')): disc(f'head_h{t}', .031, .022, -.012, q*.086, 1.722, dark); disc(f'head_i{t}', .017, .014, -.012, q*.097, 1.722, red, 6); add(f'head_j{t}', f'[box(0.030,0.012,0.006,at=(0.060,{f(q*.066)},z)) for z in [1.655,1.668,1.681]]', dark)
+    side('head_k', [(-.034, 1.735), (-.010, 1.735), (-.040, 1.850), (-.050, 1.850)], .098, .106, frame, .002)
     for s, k in ((1, 'l'), (-1, 'r')):
-        lo(f'arm{k}_a', [(1.13, el(.046, .044, 0, s*.250)), (1.26, el(.056, .052, 0, s*.238)), (1.40, el(.062, .056, 0, s*.222))], joint); L.append(f'arm{k}_b = sphere(0.088,segs=20,rings=12,at=(0,{s*.226},1.425)) | cut(box(0.4,0.4,0.2,at=(0,{s*.226},1.29))) | smooth(45) | {shell}'); L.append(f'arm{k}_c = sphere(0.050,segs=14,at=(0,{s*.252},1.12)) | {dark}')
-        lo(f'fore{k}_a', [(.86, el(.034, .034, 0, s*.262)), (.94, el(.044, .044, 0, s*.260)), (1.05, el(.052, .050, 0, s*.256)), (1.11, el(.044, .044, 0, s*.253))], shell); L.append(f'fore{k}_b = box(0.064,0.040,0.10,at=(0.004,{s*.264},0.805)) | bevel(all,0.014,segs=2) | {dark}'); L.append(f'fore{k}_c = cyl(0.050,0.02,segs=16,at=(0,{s*.260},0.965)) | {red}')
-        lo(f'thigh{k}_a', [(.52, el(.062, .060, 0, s*.100)), (.68, el(.080, .076, 0, s*.096)), (.86, el(.094, .084, 0, s*.090)), (.95, el(.084, .074, 0, s*.082))], joint); L.append(f'thigh{k}_b = box(0.05,0.105,0.24,at=(0.070,{s*.098},0.73)) | bevel(all,0.018,segs=2) | {shell}')
-        lo(f'shin{k}_a', [(.10, el(.044, .042, -.006, s*.104)), (.22, el(.052, .048, -.008, s*.104)), (.38, el(.066, .058, -.010, s*.102)), (.50, el(.056, .054, 0, s*.100))], shell); L.append(f'shin{k}_b = sphere(0.062,segs=16,rings=10,at=(0.022,{s*.100},0.515)) | {dark}'); L.append(f'foot{k}_a = extrude2d(fillet2d([(-0.095,0,0.02),(0.165,0,0.02),(0.170,0.045,0.02),(0.070,0.115,0.03),(-0.085,0.115,0.02)],segs=3),{f(s*.104-.048)},{f(s*.104+.048)},plane="xz") | bevel(sharp,0.008) | {dark}'); L.append(f'shin{k}_d = box(0.02,0.05,0.17,at=(0.056,{s*.103},0.30)) | bevel(all,0.006) | {red}')
+        y = lambda v: s*v
+        # upper arm: capped shoulder hinge, two bars with a ram between them, elbow hinge
+        disc(f'arm{k}_a', .062, .096, 0, y(.222), 1.415, frame, 16); disc(f'arm{k}_b', .038, .112, 0, y(.224), 1.415, steel, 6); add(f'arm{k}_c', f'extrude2d({P([(-.066, 1.392), (-.072, 1.452), (-.036, 1.496), (.036, 1.496), (.072, 1.452), (.066, 1.392), (.050, 1.392), (.050, 1.440), (.026, 1.468), (-.026, 1.468), (-.050, 1.440), (-.050, 1.392)])},{f(min(y(.190), y(.280)))},{f(max(y(.190), y(.280)))},plane="xz") | bevel(sharp,0.014)', shell); add(f'arm{k}_i', f'box(0.050,0.060,0.008,at=(0,{f(y(.236))},1.499)) | bevel(all,0.003)', red)
+        lo(f'arm{k}_d', [(1.150, .030, .016, .018, .030, -.022, -.034, .018, y(.249)), (1.235, .046, .024, .026, .046, -.030, -.046, .026, y(.241)), (1.350, .040, .022, .024, .042, -.028, -.042, .024, y(.228))], frame); side(f'arm{k}_e', [(.018, 1.345), (.050, 1.335), (.056, 1.225), (.028, 1.180), (.014, 1.200)], y(.241)-.030, y(.241)+.030, armor); rod(f'arm{k}_f', .010, -.046, y(.244), 1.135, 1.350, steel); disc(f'arm{k}_g', .043, .072, 0, y(.252), 1.120, dark, 14); disc(f'arm{k}_h', .022, .084, 0, y(.252), 1.120, steel, 6)
+        # forearm shell, cuff, and a hand closed around a grip
+        lo(f'fore{k}_a', [(.862, .032, .018, .020, .032, -.020, -.032, .018, y(.262)), (.905, .042, .022, .026, .042, -.026, -.042, .024, y(.261)), (1.020, .056, .026, .034, .052, -.032, -.050, .028, y(.257)), (1.078, .040, .022, .024, .040, -.026, -.040, .024, y(.254))], shell); side(f'fore{k}_b', [(.030, 1.040), (.064, 1.022), (.052, .925), (.028, .905)], y(.259)-.018, y(.259)+.018, armor, .005); lo(f'fore{k}_c', [(.838, .036, .022, .022, .036, -.022, -.036, .022, y(.262)), (.862, .036, .022, .022, .036, -.022, -.036, .022, y(.262))], dark); add(f'fore{k}_d', f'box(0.012,0.030,0.090,at=(-0.044,{f(y(.258))},0.985)) | bevel(all,0.004)', dark)
+        add(f'fore{k}_e', f'box(0.058,0.030,0.056,at=(0.002,{f(y(.266))},0.812)) | bevel(all,0.008)', frame); add(f'fore{k}_f', f'[box(0.017,0.034,0.046,at=(x,{f(y(.258))},0.770)) | bevel(all,0.005) for x in [-0.018,0.002,0.022]]', dark); add(f'fore{k}_g', f'box(0.018,0.020,0.044,at=(0.036,{f(y(.246))},0.800)) | bevel(all,0.005)', dark)
+        # thigh: hip hinge, angular shell with a front plate, a ram behind
+        disc(f'thigh{k}_a', .066, .074, 0, y(.100), .900, frame, 16); disc(f'thigh{k}_b', .034, .090, 0, y(.103), .900, steel, 6); lo(f'thigh{k}_c', [(.560, .040, .024, .026, .042, -.032, -.048, .028, y(.100)), (.640, .062, .032, .040, .058, -.040, -.060, .034, y(.099)), (.780, .080, .038, .050, .070, -.048, -.074, .040, y(.096)), (.880, .064, .034, .040, .058, -.040, -.062, .036, y(.092))], frame)
+        plate(f'thigh{k}_d', [(y(.062), .852), (y(.134), .840), (y(.142), .742), (y(.122), .628), (y(.080), .628), (y(.060), .742)], .058, .092, shell, .008); side(f'thigh{k}_e', [(-.034, .820), (.036, .826), (.030, .700), (-.004, .660), (-.034, .710)], y(.163)-.008, y(.163)+.008, armor, .004); rod(f'thigh{k}_f', .012, -.070, y(.098), .545, .800, steel); rod(f'thigh{k}_g', .018, -.070, y(.098), .690, .800, dark, 10)
+        # knee hinge and cap, shin plates over twin rods, ankle
+        disc(f'shin{k}_a', .052, .086, -.004, y(.100), .515, dark, 16); disc(f'shin{k}_b', .027, .100, -.004, y(.100), .515, steel, 6); plate(f'shin{k}_c', [(y(.074), .556), (y(.126), .556), (y(.136), .512), (y(.100), .462), (y(.064), .512)], .036, .064, armor)
+        lo(f'shin{k}_d', [(.128, .026, .018, .014, .030, -.026, -.038, .018, y(.104)), (.225, .040, .022, .024, .040, -.034, -.050, .024, y(.104)), (.375, .054, .028, .032, .054, -.046, -.070, .032, y(.102)), (.462, .038, .024, .022, .042, -.036, -.052, .026, y(.101))], frame); plate(f'shin{k}_e', [(y(.072), .440), (y(.132), .440), (y(.138), .368), (y(.120), .180), (y(.088), .180), (y(.068), .368)], .030, .066, shell, .008)
+        for q, t in ((.022, 'i'), (-.022, 'o')): rod(f'shin{k}_f{t}', .008, -.050, y(.104)+q, .095, .330, steel)
+        # foot: heel, arch and two broad toes
+        disc(f'foot{k}_a', .036, .078, -.006, y(.104), .098, dark, 12); side(f'foot{k}_b', [(-.092, 0), (.048, 0), (.060, .040), (.030, .088), (-.050, .092), (-.090, .058)], y(.104)-.041, y(.104)+.041, frame, .007)
+        for q, t in ((.0245, 'i'), (-.0245, 'o')): side(f'foot{k}_c{t}', [(.050, .002), (.160, .002), (.164, .026), (.118, .050), (.056, .062)], y(.104)+q-.0215, y(.104)+q+.0215, frame, .006)
+        add(f'foot{k}_d', f'box(0.030,0.070,0.030,at=(-0.090,{f(y(.104))},0.022)) | bevel(all,0.006)', dark)
     src = '\n'.join(L)+'\n'; open(f'{OUT}/bot.sculta', 'w').write(src); c, log = sculta(src, f'{PUB}/bot.glb', f'{OUT}/bot.png')
     if c: raise SystemExit('bot: '+log[-1500:])
     return f'bot: {len(L)} parts'
