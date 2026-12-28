@@ -1,4 +1,4 @@
-// Paints every surface texture from scratch (tileable 512 px albedo + normal) into public/maps/altura/tex.
+// Paints every surface texture from scratch (tileable 512 px albedo, normal, and a map with roughness in red and cavity shade in green) into public/maps/altura/tex.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { LAYERS } from '../src/layers.js';
@@ -57,6 +57,10 @@ const T = {
   water(u, v) { const n = fbm(u, v, 5, 191, 4); return [mul([.42, .52, .55], .8 + n * .3), n * .35]; }
 };
 const png = (file, buf) => new Promise((ok, no) => { const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${N}x${N}`, '-i', '-', '-q:v', '3', '-pix_fmt', 'yuvj444p', file]); p.stderr.pipe(process.stderr); p.on('close', c => c ? no(new Error(file)) : ok()); p.stdin.end(buf); });
+// how rough each surface is (0 = mirror, 1 = chalk) and how much worn high spots are smoother than the gaps
+const ROUGH = { plaster: [.90, .10], brick: [.86, .16], stoneblock: [.80, .22], cobble: [.60, .34], cobble2: [.54, .34], slate: [.48, .28], pave: [.60, .30], tile: [.36, .30], grass: [.92, .06], dirt: [.96, .05], mud: [.62, .30], wood: [.58, .24], planks: [.74, .18], panel: [.56, .16], metal: [.36, .30], rooftile: [.76, .20], leaf: [.52, .20], trim: [.80, .14], fabric: [.95, .04], paper: [.90, .05], petal: [.72, .10], bark: [.94, .08], glass: [.05, .02], crystal: [.10, .04], glow: [1, 0], water: [.03, 0] };
+// average height around each texel, wrapping at the edges
+const soft = (H, r) => { let A = H; for (const [dx, dy] of [[1, 0], [0, 1]]) { const B = new Float32Array(N * N); for (let a = 0; a < N; a++) { const at = i => A[dx ? a * N + mod(i, N) : mod(i, N) * N + a]; let t = 0; for (let i = -r; i <= r; i++) t += at(i); for (let i = 0; i < N; i++) { B[dx ? a * N + i : i * N + a] = t / (2 * r + 1); t += at(i + r + 1) - at(i - r); } } A = B; } return A; };
 const avg = {}, STR = { grass: 3, leaf: 5, metal: 1.2, panel: 2.4, water: 1.4, glass: .5 };
 await Promise.all(LAYERS.map(async ([name]) => {
   const col = Buffer.alloc(N * N * 3), nor = Buffer.alloc(N * N * 3), H = new Float32Array(N * N), sum = [0, 0, 0];
@@ -64,6 +68,7 @@ await Promise.all(LAYERS.map(async ([name]) => {
   const s = (STR[name] ?? 4);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (a, b) => H[mod(b, N) * N + mod(a, N)], dx = (g(x - 1, y) - g(x + 1, y)) * s, dy = (g(x, y + 1) - g(x, y - 1)) * s, l = Math.hypot(dx, dy, 1), o = (y * N + x) * 3; nor[o] = (dx / l * .5 + .5) * 255; nor[o + 1] = (dy / l * .5 + .5) * 255; nor[o + 2] = (1 / l * .5 + .5) * 255; }
   avg[name] = sum.map(v => +(v / N / N).toFixed(4)); await png(`${OUT}${name}.jpg`, col); await png(`${OUT}${name}_n.jpg`, nor);
+  const near = soft(H, 5), wide = soft(H, 20), [base, wear] = ROUGH[name], map = Buffer.alloc(N * N * 3); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, up = H[i] - wide[i], g = fbm(x / N, 1 - (y + 1) / N, 14, 301, 3) - .5; map[i * 3] = cl(base - up * wear * 1.6 + g * wear * .9, .02) * 255; map[i * 3 + 1] = cl(1 - Math.max(0, near[i] - H[i]) * 1.5 - Math.max(0, wide[i] - H[i]) * .9, .25) * 255; map[i * 3 + 2] = cl(H[i]) * 255; } await png(`${OUT}${name}_m.jpg`, map);
 }));
 writeFileSync(new URL('../src/layer-avg.json', import.meta.url), JSON.stringify(avg));
 console.log('textures', LAYERS.length);

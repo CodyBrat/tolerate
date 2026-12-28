@@ -1,0 +1,14 @@
+// What hangs in the air: dust that lights up only where the sun reaches it, and a few petals and leaves drifting down. All moved on the graphics card,
+// in a box that follows the camera, so there is always some around and it costs nothing to keep.
+import * as THREE from 'three';
+const BOX = [22, 9, 22], DUST = 1400, LEAVES = 110;
+export function motes(world, scene) {
+  const n = DUST + LEAVES, seed = new Float32Array(n * 4), g = new THREE.BufferGeometry(); let h = 3; const R = () => { h = Math.imul(h ^ h >>> 15, 2246822519) + 0x9e3779b9 | 0; return ((h ^ h >>> 13) >>> 0) / 4294967296; }; for (let i = 0; i < n; i++) seed.set([R(), R(), R(), i < DUST ? R() * .99 : 1 + R()], i * 4);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aS', new THREE.BufferAttribute(seed, 4)); const cam = world.sun.shadow.camera, sh = { value: null }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: world.uniforms.uTime, uH: { value: 1080 }, tSun: sh, uSun: { value: world.sun.shadow.matrix } },
+    vertexShader: `attribute vec4 aS; uniform float uTime,uH; uniform highp sampler2D tSun; uniform mat4 uSun; varying vec4 c; varying float leaf,spin; const vec3 B=vec3(${BOX.map(x => x.toFixed(1)).join(',')});
+void main(){ float t=uTime; leaf=step(1.,aS.w); vec3 k=aS.xyz*B, w=leaf>.5?vec3(.35+sin(t*.7+aS.x*40.)*.05,-.42-.25*aS.y,.15):vec3(.10,.018*(aS.y-.3),.05); vec3 p=k+w*t+vec3(sin(t*(.5+aS.y)+aS.z*30.),sin(t*(.4+aS.z)+aS.x*30.),cos(t*(.45+aS.x)+aS.y*30.))*(leaf>.5?.35:.16); p=mod(p-cameraPosition+B*.5,B)-B*.5; float edge=smoothstep(0.,.18,1.-max(abs(p.x)/B.x,max(abs(p.y)/B.y,abs(p.z)/B.z))*2.), d=length(p); p+=cameraPosition;
+  vec4 s=uSun*vec4(p,1.); float lit=step(s.z-.0004,textureLod(tSun,s.xy,0.).r); vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; float size=leaf>.5?.055+.035*aS.z:.011+.015*aS.z; float px=size*uH*projectionMatrix[1][1]*.5/max(-q.z,.01); gl_PointSize=clamp(px,1.5,26.); float a=min(1.,px/1.5)*edge*smoothstep(.35,1.1,d)*lit; spin=t*(1.+aS.x*2.)+aS.y*6.28;
+  c=leaf>.5?vec4(mix(vec3(1.25,.55,.62),vec3(.62,.70,.24),step(.55,aS.z)),a*.9):vec4(vec3(2.6,2.1,1.55),a*.62); if(a<=.003) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: 'varying vec4 c; varying float leaf,spin; void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(leaf>.5){ float s=sin(spin*.6),q=cos(spin*.6); p=mat2(q,-s,s,q)*p; p.y/=.25+.55*abs(sin(spin)); a=1.-smoothstep(.75,1.,length(p*vec2(1.,1.35+.5*p.x))); } else { float r=length(p); a=(1.-smoothstep(.0,1.,r)); } if(a<=.01) discard; gl_FragColor=vec4(c.rgb,c.a*a); }' });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 19; pts.visible = false; scene.add(pts); return h => { m.uniforms.uH.value = h; const t = world.sun.shadow.map?.depthTexture; if (t) { sh.value = t; pts.visible = true; } };
+}
