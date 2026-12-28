@@ -2,14 +2,16 @@
 import { Vector3, Box3, Line3, Matrix4, Ray } from 'three';
 export const MOVE = { run: 6.75, rifle: 0.8, walk: 0.6, crouch: 0.33, accel: 46, friction: 38, air: 9, gravity: 17.2, jump: 5.6, eye: 1.72, eyeCrouch: 1.335, crouchTime: 0.27, radius: 0.34, height: 1.86, heightCrouch: 1.36, step: 1 / 128, maxSlope: 0.62 };
 export class Player {
-  constructor(bvh) { this.bvh = bvh; this.pos = new Vector3(); this.vel = new Vector3(); this.yaw = 0; this.pitch = 0; this.ground = false; this.crouch = 0; this.acc = 0; this.prev = new Vector3(); this.eye = new Vector3(); this.lift = 0; this._box = new Box3(); this._a = new Vector3(); this._b = new Vector3(); this._seg = new Line3(); this._d = new Vector3(); this._ray = new Ray(); }
+  constructor(bvh) { this.bvh = bvh; this.pos = new Vector3(); this.vel = new Vector3(); this.yaw = 0; this.pitch = 0; this.ground = false; this.crouch = 0; this.acc = 0; this.prev = new Vector3(); this.eye = new Vector3(); this.lift = 0; this.mul = MOVE.rifle; this._box = new Box3(); this._a = new Vector3(); this._b = new Vector3(); this._seg = new Line3(); this._d = new Vector3(); this._ray = new Ray(); }
+  // mul is the held weapon's share of the base run speed
+  get pace() { return Math.min(1, Math.hypot(this.vel.x, this.vel.z) / (MOVE.run * this.mul)); }
   spawn(x, y, z, yaw = 0) { this.pos.set(x, z + .02, -y); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.acc = 0; this.lift = 0; }   // map axes in, three.js axes inside
   look(dx, dy, sens) { this.yaw -= dx * sens; this.pitch = Math.max(-1.553, Math.min(1.553, this.pitch - dy * sens)); }
   update(dt, input) { this.acc = Math.min(this.acc + dt, .1); while (this.acc >= MOVE.step) { this.prev.copy(this.pos); this.tick(MOVE.step, input); this.acc -= MOVE.step; }
     const k = this.acc / MOVE.step; this.eye.lerpVectors(this.prev, this.pos, k); this.eye.y += MOVE.eye + (MOVE.eyeCrouch - MOVE.eye) * this.crouch + this.lift; }
   tick(h, i) {
     const want = i.crouch || (this.crouch > 0 && this.blockedAbove()) ? 1 : 0; this.crouch += Math.sign(want - this.crouch) * Math.min(h / MOVE.crouchTime, Math.abs(want - this.crouch));
-    const max = MOVE.run * MOVE.rifle * (this.crouch > .5 ? MOVE.crouch / .8 * 1 : i.walk ? MOVE.walk : 1), s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = (i.fwd ? 1 : 0) - (i.back ? 1 : 0), r = (i.right ? 1 : 0) - (i.left ? 1 : 0), l = Math.hypot(f, r) || 1;
+    const max = MOVE.run * this.mul * (this.crouch > .5 ? MOVE.crouch / .8 : i.walk ? MOVE.walk : 1), s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = (i.fwd ? 1 : 0) - (i.back ? 1 : 0), r = (i.right ? 1 : 0) - (i.left ? 1 : 0), l = Math.hypot(f, r) || 1;
     const wx = (-s * f + c * r) / l * max, wz = (-c * f - s * r) / l * max, v = this.vel; const dx = wx - v.x, dz = wz - v.z, d = Math.hypot(dx, dz), rate = this.ground ? (f || r ? MOVE.accel : MOVE.friction) : MOVE.air * (f || r ? 1 : .15), k = d ? Math.min(1, rate * h / d) : 0; v.x += dx * k; v.z += dz * k;
     if (this.ground && i.jump) { v.y = MOVE.jump; this.ground = false; } const was = this.ground; v.y -= MOVE.gravity * h; if (was) v.y = Math.max(v.y, -3);
     const y0 = this.pos.y; this.pos.addScaledVector(v, h); this.collide(h, was); this.lift *= Math.exp(-h * 18);

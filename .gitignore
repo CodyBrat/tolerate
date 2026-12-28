@@ -1,6 +1,7 @@
 node_modules
 dist
 maps/*/out
+guns/out
 shots
 __pycache__
 .DS_Store

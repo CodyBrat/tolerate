@@ -9,7 +9,11 @@
     "build": "vite build",
     "textures": "node tools/textures.mjs",
     "shots": "node tools/shoot.mjs shots",
-    "test": "node tests/walk.mjs"
+    "test": "node tests/walk.mjs && node tests/guns.mjs",
+    "guns": "python3 guns/build.py",
+    "test:guns": "node tests/guns.mjs",
+    "test:play": "node tests/play.mjs",
+    "gunshots": "node tools/gunshots.mjs shots"
   },
   "dependencies": {
     "three": "^0.188.0",

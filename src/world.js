@@ -5,10 +5,10 @@ import { parseGLB, mergeParts } from './mapmesh.js';
 import { LAYERS } from './layers.js';
 import { SUN, SUN_DIR, FOG, VOL, VOL_MAX, SKY_TOP, SKY_LOW, GROUND } from './light.js';
 
-const v3 = a => `vec3(${a.map(x => x.toFixed(4)).join(',')})`;
-const SKY_GLSL = `
+export const v3 = a => `vec3(${a.map(x => x.toFixed(4)).join(',')})`;
+export const SKY_GLSL = `
 vec3 skyColor(vec3 d){ float t=pow(max(d.y,0.),.6); vec3 c=mix(${v3(SKY_LOW)},${v3(SKY_TOP)},t); c=mix(c,${v3(FOG)},smoothstep(.16,-.05,d.y)); float s=max(dot(d,${v3(SUN_DIR)}),0.); return c+vec3(1.,.72,.42)*(pow(s,6.)*.22+pow(s,90.)*.5); }`;
-const NOISE = `
+export const NOISE = `
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
@@ -85,5 +85,5 @@ export async function loadWorld(name, renderer, scene, onStep = () => {}) {
       #include <colorspace_fragment> }`.replace('gl_FragColor=vec4(c,1.); #', 'gl_FragColor=vec4(c,1.);\n#') })); skyMesh.frustumCulled = false; skyMesh.renderOrder = 10; scene.add(skyMesh);
 
   onStep('Laying collision'); const solid = mergeParts(glb, ['both', 'col'])[0], cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(solid.position, 3)); cg.setIndex(new THREE.BufferAttribute(solid.index, 1)); const bvh = new MeshBVH(cg);
-  return { meta, bvh, uniforms, tris, solidTris: solid.index.length / 3 };
+  return { meta, bvh, solid: { bvh, tint: solid.tint }, uniforms, tris, solidTris: solid.index.length / 3 };
 }
